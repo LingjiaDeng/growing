@@ -1,28 +1,15 @@
 import SwiftUI
+import UIKit
 
 let gold = Color(hue: 0.12, saturation: 0.70, brightness: 0.96)
 let goldShade = Color(hue: 0.10, saturation: 0.80, brightness: 0.76)
 
-#if canImport(UIKit)
-import UIKit
-#else
-import AppKit
-#endif
-
-/// System colors that work on both iOS and macOS (UIKit-only names like
-/// `.systemBackground` don't exist on Mac).
+/// Shared system colors (adapt to light and dark mode).
 extension Color {
-    #if canImport(UIKit)
     static let appBackground = Color(uiColor: .systemBackground)
     static let cardBackground = Color(uiColor: .secondarySystemBackground)
     static let edgeGray = Color(uiColor: .systemGray4)
     static let lockedGray = Color(uiColor: .systemGray3)
-    #else
-    static let appBackground = Color(nsColor: .windowBackgroundColor)
-    static let cardBackground = Color(nsColor: .controlBackgroundColor)
-    static let edgeGray = Color(nsColor: .systemGray).opacity(0.45)
-    static let lockedGray = Color(nsColor: .systemGray).opacity(0.6)
-    #endif
 }
 
 /// A round, raised button that sinks down when pressed (the "coin" path node).
