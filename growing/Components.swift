@@ -3,6 +3,8 @@ import UIKit
 
 let gold = Color(hue: 0.12, saturation: 0.70, brightness: 0.96)
 let goldShade = Color(hue: 0.10, saturation: 0.80, brightness: 0.76)
+/// App-wide accent (selected tab, etc.): a soft sage green.
+let brand = Color(hue: 0.36, saturation: 0.50, brightness: 0.62)
 
 /// Shared system colors (adapt to light and dark mode).
 extension Color {
