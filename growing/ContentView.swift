@@ -41,7 +41,7 @@ struct ContentView: View {
                 .onChange(of: category) { scrollToNext(proxy, animated: true) }
             }
         }
-        .background(Color(.systemBackground))
+        .background(Color.appBackground)
         .sheet(item: $selected) { milestone in
             MilestoneDetail(milestone: milestone)
                 .presentationDetents([.medium])
@@ -92,11 +92,11 @@ struct CategoryBar: View {
                         .padding(.vertical, 9)
                         .background(
                             RoundedRectangle(cornerRadius: 14)
-                                .fill(isSelected ? category.color : Color(.secondarySystemBackground))
+                                .fill(isSelected ? category.color : Color.cardBackground)
                         )
                         .background(
                             RoundedRectangle(cornerRadius: 14)
-                                .fill(isSelected ? category.shade : Color(.systemGray4))
+                                .fill(isSelected ? category.shade : Color.edgeGray)
                                 .offset(y: 4)
                         )
                     }
@@ -175,11 +175,11 @@ struct AgeSectionView: View {
             // Trophy at the end of each age band, lights up when all are reached.
             Image(systemName: "trophy.fill")
                 .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(complete ? goldShade : Color(.systemGray3))
+                .foregroundStyle(complete ? goldShade : Color.lockedGray)
                 .frame(width: 70, height: 70)
                 .background(
                     RoundedRectangle(cornerRadius: 18)
-                        .fill(complete ? gold.opacity(0.25) : Color(.secondarySystemBackground))
+                        .fill(complete ? gold.opacity(0.25) : Color.cardBackground)
                 )
                 .scaleEffect(complete ? 1.08 : 1)
                 .animation(.spring(duration: 0.4, bounce: 0.5), value: complete)
@@ -264,7 +264,7 @@ struct MilestoneDetail: View {
             }
             .buttonStyle(
                 achieved
-                    ? ChunkyButtonStyle(face: Color(.secondarySystemBackground), edge: Color(.systemGray4), foreground: .secondary)
+                    ? ChunkyButtonStyle(face: Color.cardBackground, edge: Color.edgeGray, foreground: .secondary)
                     : ChunkyButtonStyle(face: category.color, edge: category.shade)
             )
         }
