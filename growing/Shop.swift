@@ -45,6 +45,8 @@ enum ShopEdit: String, CaseIterable, Identifiable {
 /// Products of one type (e.g. "Swaddles") in a hand-picked edit.
 struct ProductGroup: Codable, Hashable, Identifiable {
     let title: String
+    /// One line shown on the category page, e.g. "Wearable blankets for safe, cozy sleep…"
+    let blurb: String?
     let products: [ShopProduct]
 
     var id: String { title }
@@ -211,13 +213,17 @@ struct MilestoneShopView: View {
                     .padding(.top, 30)
                     .padding(.horizontal, 16)
                 } else if let groups = ShopData.groups(for: milestone, edit) {
-                    VStack(alignment: .leading, spacing: 22) {
-                        ForEach(groups) { ProductGroupRow(group: $0) }
+                    // Categories first; each opens its own product page.
+                    VStack(spacing: 0) {
+                        ForEach(groups) { group in
+                            NavigationLink(value: ShopCategoryRoute(milestone: milestone, group: group)) {
+                                CategoryRow(group: group)
+                            }
+                            .buttonStyle(.plain)
+                            if group.id != groups.last?.id { Divider() }
+                        }
                     }
                     .id(edit)
-                    Text("Prices and stock from growingivy.xyz.")
-                        .font(.brand(.footnote))
-                        .foregroundStyle(Color.muted)
                 } else {
                     LazyVGrid(columns: columns, spacing: 16) {
                         ForEach(products) { product in
@@ -238,29 +244,307 @@ struct MilestoneShopView: View {
     }
 }
 
-/// One product type: a header and a sideways-scrolling row of every product of that type.
-struct ProductGroupRow: View {
+/// One category in a milestone's Play or Wear list: photo, name and item count.
+struct CategoryRow: View {
     let group: ProductGroup
+    @State private var live: LiveProduct?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: 16) {
+            ZStack {
+                Circle().fill(Color.cardBackground)
+                AsyncImage(url: live?.imageURL) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit().padding(8)
+                    } else {
+                        Image(systemName: "photo").foregroundStyle(Color.lockedGray)
+                    }
+                }
+            }
+            .frame(width: 64, height: 64)
+            .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text(group.title)
                     .font(.brand(.headline, .bold))
                     .foregroundStyle(Color.ink)
-                Spacer()
-                Text("\(group.products.count)")
-                    .font(.brand(.subheadline, .semibold))
+                Text(group.products.count == 1 ? "1 item" : "\(group.products.count) items")
+                    .font(.brand(.subheadline))
                     .foregroundStyle(Color.muted)
-                    .accessibilityLabel("\(group.products.count) products")
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(group.products) { ProductCard(product: $0).frame(width: 165) }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.muted)
+        }
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .task {
+            if let first = group.products.first {
+                live = await ProductCatalog.shared.live(first.handle)
+            }
+        }
+    }
+}
+
+/// How a category page orders its products.
+enum ProductSort: String, CaseIterable, Identifiable {
+    case featured = "Featured"
+    case priceLow = "Price: low to high"
+    case priceHigh = "Price: high to low"
+    case brand = "Brand: A to Z"
+
+    var id: String { rawValue }
+}
+
+/// Price buckets for the Price filter.
+enum PriceRange: String, CaseIterable, Identifiable {
+    case under25 = "Under $25"
+    case to50 = "$25 – $50"
+    case to100 = "$50 – $100"
+    case over100 = "$100 & up"
+
+    var id: String { rawValue }
+
+    func contains(_ price: Double) -> Bool {
+        switch self {
+        case .under25: price < 25
+        case .to50: price >= 25 && price < 50
+        case .to100: price >= 50 && price < 100
+        case .over100: price >= 100
+        }
+    }
+}
+
+/// Every product of one category for a milestone, e.g. all 2-month swaddles,
+/// with sorting and brand / price filters.
+struct CategoryProductsView: View {
+    let milestone: Milestone
+    let group: ProductGroup
+
+    @State private var sort: ProductSort = .featured
+    @State private var brands: Set<String> = []
+    @State private var prices: Set<PriceRange> = []
+    @State private var showBrands = false
+    /// Live prices (dollars) as they load, so filters match the prices on the cards.
+    @State private var livePrice: [String: Double] = [:]
+
+    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+
+    private func price(_ p: ShopProduct) -> Double { livePrice[p.handle] ?? p.price }
+
+    private var allBrands: [(name: String, count: Int)] {
+        Dictionary(grouping: group.products, by: \.vendor)
+            .map { ($0.key, $0.value.count) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Only price buckets that have at least one product.
+    private var priceRanges: [PriceRange] {
+        PriceRange.allCases.filter { r in group.products.contains { r.contains(price($0)) } }
+    }
+
+    private var shown: [ShopProduct] {
+        let filtered = group.products.filter { p in
+            (brands.isEmpty || brands.contains(p.vendor))
+                && (prices.isEmpty || prices.contains { $0.contains(price(p)) })
+        }
+        switch sort {
+        case .featured: return filtered
+        case .priceLow: return filtered.sorted { price($0) < price($1) }
+        case .priceHigh: return filtered.sorted { price($0) > price($1) }
+        case .brand: return filtered.sorted { $0.vendor.localizedCaseInsensitiveCompare($1.vendor) == .orderedAscending }
+        }
+    }
+
+    private var isFiltering: Bool { !brands.isEmpty || !prices.isEmpty }
+
+    var body: some View {
+        let products = shown
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(group.title)
+                        .font(.brand(.largeTitle, .heavy))
+                        .foregroundStyle(Color.ink)
+                    if let blurb = group.blurb, !blurb.isEmpty {
+                        Text(blurb)
+                            .font(.brand(.body))
+                            .foregroundStyle(Color.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Label("For: \(milestone.text)", systemImage: milestone.category.symbol)
+                        .font(.brand(.caption, .semibold))
+                        .foregroundStyle(milestone.category.shade)
+                        .padding(.top, 2)
                 }
-                .padding(.horizontal, 16)
+
+                filterBar
+                    .padding(.top, 4)
+
+                Text(products.count == 1 ? "1 item" : "\(products.count) items")
+                    .font(.brand(.subheadline))
+                    .foregroundStyle(Color.muted)
+
+                if products.isEmpty {
+                    VStack(spacing: 10) {
+                        Text("No items match these filters.")
+                            .font(.brand(.body))
+                            .foregroundStyle(Color.muted)
+                        Button("Clear filters") { clearFilters() }
+                            .font(.brand(.body, .semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                } else {
+                    LazyVGrid(columns: columns, spacing: 16) {
+                        ForEach(products) { ProductCard(product: $0) }
+                    }
+                    .animation(.snappy, value: products)
+                }
+                Text("Prices and stock from growingivy.xyz.")
+                    .font(.brand(.footnote))
+                    .foregroundStyle(Color.muted)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, -16)  // scroll edge to edge, past the page padding
+            .padding(16)
+        }
+        .background(Color.appBackground)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showBrands) {
+            BrandFilterSheet(brands: allBrands, selected: $brands)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .task { await loadLivePrices() }
+    }
+
+    // MARK: Filter bar
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(ProductSort.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                } label: {
+                    FilterChip(title: sort == .featured ? "Sort" : sort.rawValue,
+                               symbol: "arrow.up.arrow.down", active: sort != .featured)
+                }
+
+                Button { showBrands = true } label: {
+                    FilterChip(title: brands.count == 1 ? brands.first! : brands.isEmpty ? "Brand" : "Brand · \(brands.count)",
+                               symbol: "tag", active: !brands.isEmpty)
+                }
+
+                Menu {
+                    ForEach(priceRanges) { range in
+                        Toggle(range.rawValue, isOn: Binding(
+                            get: { prices.contains(range) },
+                            set: { on in if on { prices.insert(range) } else { prices.remove(range) } }
+                        ))
+                    }
+                    if !prices.isEmpty {
+                        Divider()
+                        Button("Any price") { prices = [] }
+                    }
+                } label: {
+                    FilterChip(title: prices.count == 1 ? prices.first!.rawValue : prices.isEmpty ? "Price" : "Price · \(prices.count)",
+                               symbol: "dollarsign", active: !prices.isEmpty)
+                }
+                .menuActionDismissBehavior(.disabled)  // tick several ranges at once
+
+                if isFiltering {
+                    Button { clearFilters() } label: {
+                        FilterChip(title: "Clear", symbol: "xmark", active: false)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+        }
+        .padding(.horizontal, -16)
+        .buttonStyle(.plain)
+    }
+
+    private func clearFilters() {
+        withAnimation(.snappy) {
+            brands = []
+            prices = []
+        }
+    }
+
+    private func loadLivePrices() async {
+        await withTaskGroup(of: (String, Double?).self) { tasks in
+            for p in group.products {
+                tasks.addTask { (p.handle, await ProductCatalog.shared.live(p.handle).map { Double($0.price) / 100 }) }
+            }
+            for await (handle, dollars) in tasks {
+                if let dollars { livePrice[handle] = dollars }
+            }
+        }
+    }
+}
+
+/// A rounded pill used in the filter bar.
+struct FilterChip: View {
+    let title: String
+    let symbol: String
+    let active: Bool
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(.brand(.subheadline, .semibold))
+            .lineLimit(1)
+            .foregroundStyle(active ? Color.white : Color.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(Capsule().fill(active ? Color.accent : Color.appBackground))
+            .overlay(Capsule().strokeBorder(active ? Color.accent : Color.edgeGray, lineWidth: 1.5))
+            .contentShape(Capsule())
+    }
+}
+
+/// Tick one or more brands to show only their products.
+struct BrandFilterSheet: View {
+    let brands: [(name: String, count: Int)]
+    @Binding var selected: Set<String>
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(brands, id: \.name) { brand in
+                Button {
+                    if selected.contains(brand.name) { selected.remove(brand.name) } else { selected.insert(brand.name) }
+                } label: {
+                    HStack {
+                        Image(systemName: selected.contains(brand.name) ? "checkmark.square.fill" : "square")
+                            .foregroundStyle(selected.contains(brand.name) ? Color.accent : Color.lockedGray)
+                            .font(.system(size: 20))
+                        Text(brand.name)
+                            .font(.brand(.body))
+                            .foregroundStyle(Color.ink)
+                        Spacer()
+                        Text("\(brand.count)")
+                            .font(.brand(.subheadline))
+                            .foregroundStyle(Color.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .navigationTitle("Brand")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Clear") { selected = [] }.disabled(selected.isEmpty)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
     }
 }
@@ -383,6 +667,7 @@ struct ShopView: View {
             }
             .navigationTitle("Shop")
             .navigationDestination(for: ShopRoute.self) { MilestoneShopView(milestone: $0.milestone, edit: $0.edit) }
+            .navigationDestination(for: ShopCategoryRoute.self) { CategoryProductsView(milestone: $0.milestone, group: $0.group) }
         }
     }
 
@@ -396,6 +681,7 @@ struct ShopView: View {
 #Preview("Milestone shop") {
     NavigationStack {
         MilestoneShopView(milestone: MilestoneData.all[10])
+            .navigationDestination(for: ShopCategoryRoute.self) { CategoryProductsView(milestone: $0.milestone, group: $0.group) }
     }
     .environment(AppRouter())
 }

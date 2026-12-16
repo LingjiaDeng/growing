@@ -29,6 +29,18 @@ TERMS = {
 }
 OUTFIT_COL, PLAY_COL = "Outfit Edit", "Play Edit"
 
+# group title -> one line shown under the title on its category page
+BLURBS = {
+    "Bodysuits & onesies": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
+    "Footies": "Cozy one-pieces with feet, so there are no socks to lose.",
+    "Swaddles": "Soft, breathable wraps that help a little one feel snug and calm.",
+    "Sleep sacks": "Wearable blankets for safe, cozy sleep without loose bedding.",
+    "Rattles": "Easy-grip rattles to shake, listen to and follow with their eyes.",
+    "Soft books": "Crinkly fabric books to look at, touch and talk about together.",
+    "Play mats": "A soft, clean spot for tummy time and watching the world.",
+    "Kick & play toys": "Toys that light up or play music when baby kicks.",
+}
+
 
 def age_months(label):
     """'2个月' -> 2, '1岁' -> 12, '18 months' -> 18."""
@@ -86,7 +98,8 @@ def groups_for(cell, age, variants, product_json, unknown):
                 p = stock.setdefault(v["Website URL"], dict(v, inv=0))
                 p["inv"] += inv
         products = sorted(stock.values(), key=lambda p: -p["inv"])
-        out.append({"title": title, "products": [product_json(p) for p in products]})
+        out.append({"title": title, "blurb": BLURBS.get(title, ""),
+                    "products": [product_json(p) for p in products]})
     return out
 
 

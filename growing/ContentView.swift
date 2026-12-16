@@ -10,20 +10,26 @@ struct ShopRoute: Hashable {
     let edit: ShopEdit
 }
 
+/// A page in the Shop tab: every product of one category (e.g. "Swaddles").
+struct ShopCategoryRoute: Hashable {
+    let milestone: Milestone
+    let group: ProductGroup
+}
+
 @Observable final class AppRouter {
     var tab: AppTab = .journey
     /// The milestone card being shown. Presented from the root, above the TabView:
     /// a sheet attached inside a tab was re-presented by SwiftUI on returning to that tab.
     var card: Milestone?
-    /// The Shop tab's navigation stack.
-    var shopPath: [ShopRoute] = []
+    /// The Shop tab's navigation stack: ShopRoute, then optionally ShopCategoryRoute.
+    var shopPath = NavigationPath()
     /// The product whose reviews the Reviews tab is showing.
     var reviewsQuery: ProductQuery?
 
     /// Switches to the Shop tab showing this milestone's Play or Wear products.
     func openShop(for milestone: Milestone, edit: ShopEdit) {
         card = nil
-        shopPath = [ShopRoute(milestone: milestone, edit: edit)]
+        shopPath = NavigationPath([ShopRoute(milestone: milestone, edit: edit)])
         tab = .shop
     }
 

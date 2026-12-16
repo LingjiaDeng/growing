@@ -339,6 +339,7 @@
   "playGroups": [
    {
     "title": "Swaddles",
+    "blurb": "Soft, breathable wraps that help a little one feel snug and calm.",
     "products": [
      {
       "handle": "bamboo-muslin-swaddle-baby-blanket-teddy-bear",
@@ -410,6 +411,7 @@
    },
    {
     "title": "Sleep sacks",
+    "blurb": "Wearable blankets for safe, cozy sleep without loose bedding.",
     "products": [
      {
       "handle": "swaddle-sleep-sack-0-5-tog-0-3m",
@@ -447,6 +449,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -668,6 +671,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -1031,6 +1035,7 @@
   "playGroups": [
    {
     "title": "Swaddles",
+    "blurb": "Soft, breathable wraps that help a little one feel snug and calm.",
     "products": [
      {
       "handle": "bamboo-muslin-swaddle-baby-blanket-teddy-bear",
@@ -1102,6 +1107,7 @@
    },
    {
     "title": "Sleep sacks",
+    "blurb": "Wearable blankets for safe, cozy sleep without loose bedding.",
     "products": [
      {
       "handle": "swaddle-sleep-sack-0-5-tog-0-3m",
@@ -1139,6 +1145,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -1360,6 +1367,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -1723,6 +1731,7 @@
   "playGroups": [
    {
     "title": "Swaddles",
+    "blurb": "Soft, breathable wraps that help a little one feel snug and calm.",
     "products": [
      {
       "handle": "bamboo-muslin-swaddle-baby-blanket-teddy-bear",
@@ -1794,6 +1803,7 @@
    },
    {
     "title": "Sleep sacks",
+    "blurb": "Wearable blankets for safe, cozy sleep without loose bedding.",
     "products": [
      {
       "handle": "swaddle-sleep-sack-0-5-tog-0-3m",
@@ -1831,6 +1841,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -2052,6 +2063,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -2415,6 +2427,7 @@
   "playGroups": [
    {
     "title": "Swaddles",
+    "blurb": "Soft, breathable wraps that help a little one feel snug and calm.",
     "products": [
      {
       "handle": "bamboo-muslin-swaddle-baby-blanket-teddy-bear",
@@ -2486,6 +2499,7 @@
    },
    {
     "title": "Sleep sacks",
+    "blurb": "Wearable blankets for safe, cozy sleep without loose bedding.",
     "products": [
      {
       "handle": "swaddle-sleep-sack-0-5-tog-0-3m",
@@ -2523,6 +2537,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -2744,6 +2759,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -3011,6 +3027,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -3232,6 +3249,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -3553,6 +3571,7 @@
   "playGroups": [
    {
     "title": "Rattles",
+    "blurb": "Easy-grip rattles to shake, listen to and follow with their eyes.",
     "products": [
      {
       "handle": "carrot-rattle",
@@ -3582,6 +3601,7 @@
    },
    {
     "title": "Soft books",
+    "blurb": "Crinkly fabric books to look at, touch and talk about together.",
     "products": [
      {
       "handle": "activity-book-sea-friends-colour-mix",
@@ -3619,6 +3639,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -3840,6 +3861,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -4125,6 +4147,7 @@
   "playGroups": [
    {
     "title": "Play mats",
+    "blurb": "A soft, clean spot for tummy time and watching the world.",
     "products": [
      {
       "handle": "desert-sunset-activity-mat",
@@ -4150,6 +4173,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -4371,6 +4395,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -4656,6 +4681,7 @@
   "playGroups": [
    {
     "title": "Play mats",
+    "blurb": "A soft, clean spot for tummy time and watching the world.",
     "products": [
      {
       "handle": "desert-sunset-activity-mat",
@@ -4681,6 +4707,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -4902,6 +4929,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -5217,6 +5245,7 @@
   "playGroups": [
    {
     "title": "Play mats",
+    "blurb": "A soft, clean spot for tummy time and watching the world.",
     "products": [
      {
       "handle": "desert-sunset-activity-mat",
@@ -5240,6 +5269,7 @@
    },
    {
     "title": "Soft books",
+    "blurb": "Crinkly fabric books to look at, touch and talk about together.",
     "products": [
      {
       "handle": "activity-book-sea-friends-colour-mix",
@@ -5277,6 +5307,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -5498,6 +5529,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -5783,6 +5815,7 @@
   "playGroups": [
    {
     "title": "Play mats",
+    "blurb": "A soft, clean spot for tummy time and watching the world.",
     "products": [
      {
       "handle": "desert-sunset-activity-mat",
@@ -5808,6 +5841,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -6029,6 +6063,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
@@ -6320,6 +6355,7 @@
   "playGroups": [
    {
     "title": "Rattles",
+    "blurb": "Easy-grip rattles to shake, listen to and follow with their eyes.",
     "products": [
      {
       "handle": "carrot-rattle",
@@ -6351,6 +6387,7 @@
   "outfitGroups": [
    {
     "title": "Bodysuits & onesies",
+    "blurb": "Snap-on one-pieces that keep tummy time and diaper changes easy.",
     "products": [
      {
       "handle": "paz-knit-newborn-body-deva",
@@ -6572,6 +6609,7 @@
    },
    {
     "title": "Footies",
+    "blurb": "Cozy one-pieces with feet, so there are no socks to lose.",
     "products": [
      {
       "handle": "baby-gi-timeless-velour-footie",
