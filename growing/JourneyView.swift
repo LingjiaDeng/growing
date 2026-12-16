@@ -2,8 +2,8 @@ import SwiftUI
 
 struct JourneyView: View {
     @Environment(ProgressStore.self) private var store
+    @Environment(AppRouter.self) private var router
     @State private var category: MilestoneCategory = .social
-    @State private var selected: Milestone?
 
     private var sections: [AgeSection] { MilestoneData.sections(for: category) }
 
@@ -25,12 +25,12 @@ struct JourneyView: View {
                                 category: category,
                                 startIndex: startIndex(of: index),
                                 nextID: nextMilestone?.id,
-                                onTap: { selected = $0 }
+                                onTap: { router.card = $0 }
                             )
                         }
                         Text("Milestones from the CDC's “Learn the Signs. Act Early.” program. Every child grows at their own pace. Talk to your pediatrician if you have concerns.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(.brand(.footnote, .regular))
+                            .foregroundStyle(Color.muted)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 32)
                             .padding(.top, 8)
@@ -42,11 +42,7 @@ struct JourneyView: View {
             }
         }
         .background(Color.appBackground)
-        .sheet(item: $selected) { milestone in
-            MilestoneDetail(milestone: milestone)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-        }
+        // The milestone card itself is presented by ContentView, above the tabs.
         .sensoryFeedback(.success, trigger: store.achieved.count)
     }
 
@@ -83,7 +79,7 @@ struct CategoryBar: View {
                             Image(systemName: category.symbol)
                                 .font(.system(size: 20, weight: .bold))
                             Text(category.shortTitle)
-                                .font(.caption2.weight(.heavy))
+                                .font(.brand(.caption2, .heavy))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -109,14 +105,14 @@ struct CategoryBar: View {
             let done = store.count(in: all)
             HStack(spacing: 10) {
                 Text(selection.title)
-                    .font(.subheadline.weight(.bold))
+                    .font(.brand(.subheadline, .bold))
                 Spacer()
                 ProgressView(value: Double(done), total: Double(max(all.count, 1)))
                     .tint(selection.color)
                     .frame(width: 90)
                 Text("\(done)/\(all.count)")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.brand(.subheadline, .bold).monospacedDigit())
+                    .foregroundStyle(Color.muted)
             }
         }
         .padding(.horizontal, 16)
@@ -155,8 +151,8 @@ struct AgeSectionView: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(CoinButtonStyle(
-                    face: achieved ? gold : category.color,
-                    edge: achieved ? goldShade : category.shade
+                    face: achieved ? reached : category.color,
+                    edge: achieved ? reachedShade : category.shade
                 ))
                 .overlay(alignment: .top) {
                     if milestone.id == nextID {
@@ -175,11 +171,11 @@ struct AgeSectionView: View {
             // Trophy at the end of each age band, lights up when all are reached.
             Image(systemName: "trophy.fill")
                 .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(complete ? goldShade : Color.lockedGray)
+                .foregroundStyle(complete ? reachedShade : Color.lockedGray)
                 .frame(width: 70, height: 70)
                 .background(
                     RoundedRectangle(cornerRadius: 18)
-                        .fill(complete ? gold.opacity(0.25) : Color.cardBackground)
+                        .fill(complete ? reached.opacity(0.25) : Color.cardBackground)
                 )
                 .scaleEffect(complete ? 1.08 : 1)
                 .animation(.spring(duration: 0.4, bounce: 0.5), value: complete)
@@ -204,14 +200,14 @@ struct SectionBanner: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("BY AGE")
-                    .font(.caption.weight(.heavy))
+                    .font(.brand(.caption, .heavy))
                     .opacity(0.8)
                 Text(title)
-                    .font(.title2.weight(.heavy))
+                    .font(.brand(.title2, .heavy))
             }
             Spacer()
             Label("\(done)/\(total)", systemImage: done == total ? "checkmark.seal.fill" : "star.fill")
-                .font(.headline.weight(.heavy).monospacedDigit())
+                .font(.brand(.headline, .heavy).monospacedDigit())
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 18)
@@ -227,54 +223,183 @@ struct SectionBanner: View {
 struct MilestoneDetail: View {
     let milestone: Milestone
     @Environment(ProgressStore.self) private var store
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let category = milestone.category
         let achieved = store.isAchieved(milestone)
 
-        VStack(spacing: 18) {
-            Label(category.title, systemImage: category.symbol)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(category.shade)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(category.color.opacity(0.18)))
+        NavigationStack {
+            VStack(spacing: 18) {
+                Label(category.title, systemImage: category.symbol)
+                    .font(.brand(.subheadline, .bold))
+                    .foregroundStyle(category.shade)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(category.color.opacity(0.18)))
 
-            Text("By \(milestone.ageLabel.lowercased()), most children…")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                Text("By \(milestone.ageLabel.lowercased()), most children…")
+                    .font(.brand(.subheadline, .semibold))
+                    .foregroundStyle(Color.muted)
 
-            Text(milestone.text)
-                .font(.title2.weight(.bold))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                BalancedLayout {
+                    Text(milestone.text)
+                        .font(.brand(.title2, .bold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            Spacer(minLength: 0)
+                // 2 × 2: Learn, Connect / Wear, Play
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 10) {
+                    ForEach(IdeaKind.allCases) { kind in
+                        if let shopEdit = kind.shopEdit {
+                            // Play and Wear open this milestone's products in the Shop tab.
+                            Button {
+                                router.openShop(for: milestone, edit: shopEdit)  // also closes this card
+                            } label: {
+                                IdeaLabel(kind: kind)
+                            }
+                            .buttonStyle(ideaStyle)
+                        } else {
+                            // Learn and Connect open inside the card.
+                            NavigationLink {
+                                IdeaView(kind: kind, milestone: milestone)
+                            } label: {
+                                IdeaLabel(kind: kind)
+                            }
+                            .buttonStyle(ideaStyle)
+                        }
+                    }
+                }
+                .padding(.top, 4)
 
-            if achieved {
-                Label("Reached!", systemImage: "checkmark.seal.fill")
-                    .font(.headline)
-                    .foregroundStyle(goldShade)
+                Spacer(minLength: 0)
+
+                if achieved {
+                    Label("Reached!", systemImage: "checkmark.seal.fill")
+                        .font(.brand(.headline, .semibold))
+                        .foregroundStyle(reachedShade)
+                }
+
+                Button(achieved ? "Not yet" : "My child can do this!") {
+                    store.toggle(milestone)
+                    dismiss()
+                }
+                .buttonStyle(
+                    achieved
+                        ? ChunkyButtonStyle(face: Color.cardBackground, edge: Color.edgeGray, foreground: Color.muted)
+                        : ChunkyButtonStyle(face: category.color, edge: category.shade)
+                )
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 32)
+            .padding(.bottom, 16)
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
 
-            Button(achieved ? "Not yet" : "My child can do this!") {
-                store.toggle(milestone)
-                dismiss()
+    private var ideaStyle: ChunkyButtonStyle {
+        ChunkyButtonStyle(face: Color.cardBackground, edge: Color.edgeGray, foreground: milestone.category.shade, compact: true)
+    }
+}
+
+struct IdeaLabel: View {
+    let kind: IdeaKind
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: kind.symbol)
+                .font(.system(size: 22, weight: .bold))
+                .frame(height: 28)  // same height for every icon, so labels line up
+            Text(kind.title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+}
+
+// MARK: - Learn / Play / Wear / Connect
+
+/// The four buttons on a milestone card, in display order.
+enum IdeaKind: String, CaseIterable, Identifiable {
+    /// Why this milestone matters.
+    case learn
+    /// How parents can interact around this skill.
+    case connect
+    /// Clothes for the milestone (Shop tab).
+    case wear
+    /// Toys and gear (Shop tab).
+    case play
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .learn: "Learn"
+        case .play: ShopEdit.play.title
+        case .wear: ShopEdit.outfit.title
+        case .connect: "Connect"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .learn: "book.fill"
+        case .play: ShopEdit.play.symbol
+        case .wear: ShopEdit.outfit.symbol
+        case .connect: "figure.2.and.child.holdinghands"
+        }
+    }
+
+    /// The Shop edit this button opens; nil for the ones that open in the card.
+    var shopEdit: ShopEdit? {
+        switch self {
+        case .play: .play
+        case .wear: .outfit
+        case .learn, .connect: nil
+        }
+    }
+
+    var placeholder: String {
+        switch self {
+        case .learn: "Why this milestone matters, and what it builds toward, will appear here."
+        case .connect: "Simple ways to talk, play and bond with your child around this skill will appear here."
+        case .play, .wear: ""
+        }
+    }
+}
+
+struct IdeaView: View {
+    let kind: IdeaKind
+    let milestone: Milestone
+
+    var body: some View {
+        let category = milestone.category
+        VStack(spacing: 0) {
+            BalancedLayout {
+                Text(milestone.text)
+                    .font(.brand(.headline, .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.muted)
             }
-            .buttonStyle(
-                achieved
-                    ? ChunkyButtonStyle(face: Color.cardBackground, edge: Color.edgeGray, foreground: .secondary)
-                    : ChunkyButtonStyle(face: category.color, edge: category.shade)
+            .padding(.horizontal, 24)
+                .padding(.top, 8)
+            ComingSoonView(
+                symbol: kind.symbol,
+                color: category.color,
+                edge: category.shade,
+                message: kind.placeholder
             )
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 32)
-        .padding(.bottom, 16)
+        .background(Color.appBackground)
+        .navigationTitle(kind.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 #Preview {
     JourneyView()
         .environment(ProgressStore())
+        .environment(AppRouter())
 }

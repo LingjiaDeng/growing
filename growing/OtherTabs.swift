@@ -1,37 +1,5 @@
 import SwiftUI
 
-// MARK: - Shop
-
-struct ShopView: View {
-    var body: some View {
-        NavigationStack {
-            ComingSoonView(
-                symbol: "bag.fill",
-                color: MilestoneCategory.language.color,
-                edge: MilestoneCategory.language.shade,
-                message: "Toys and gear picked for each milestone, so you can support what your child is learning right now."
-            )
-            .navigationTitle("Shop")
-        }
-    }
-}
-
-// MARK: - Saved
-
-struct SavedView: View {
-    var body: some View {
-        NavigationStack {
-            ComingSoonView(
-                symbol: "bookmark.fill",
-                color: MilestoneCategory.cognitive.color,
-                edge: MilestoneCategory.cognitive.shade,
-                message: "Products and milestones you save will show up here."
-            )
-            .navigationTitle("Saved")
-        }
-    }
-}
-
 // MARK: - Profile
 
 struct ProfileView: View {
@@ -48,14 +16,14 @@ struct ProfileView: View {
                             .font(.system(size: 24, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 52, height: 52)
-                            .background(Circle().fill(gold))
-                            .background(Circle().fill(goldShade).offset(y: 4))
+                            .background(Circle().fill(reached))
+                            .background(Circle().fill(reachedShade).offset(y: 4))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(done) milestones reached")
-                                .font(.headline)
+                                .font(.brand(.headline, .semibold))
                             Text("out of \(total), from 2 months to 5 years")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .font(.brand(.subheadline, .regular))
+                                .foregroundStyle(Color.muted)
                         }
                     }
                     .padding(.vertical, 6)
@@ -74,11 +42,11 @@ struct ProfileView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text(category.title)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.brand(.subheadline, .semibold))
                                     Spacer()
                                     Text("\(done)/\(all.count)")
-                                        .font(.subheadline.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .font(.brand(.subheadline, .regular).monospacedDigit())
+                                        .foregroundStyle(Color.muted)
                                 }
                                 ProgressView(value: Double(done), total: Double(max(all.count, 1)))
                                     .tint(category.color)
@@ -90,8 +58,8 @@ struct ProfileView: View {
 
                 Section("About") {
                     Text("Milestones come from the CDC's “Learn the Signs. Act Early.” program. Every child grows at their own pace. Talk to your pediatrician if you have concerns.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.brand(.footnote, .regular))
+                        .foregroundStyle(Color.muted)
                 }
             }
             .navigationTitle("Profile")
@@ -117,10 +85,10 @@ struct ComingSoonView: View {
                 .background(Circle().fill(edge).offset(y: 7))
                 .padding(.bottom, 8)
             Text("Coming soon")
-                .font(.title2.weight(.heavy))
+                .font(.brand(.title2, .heavy))
             Text(message)
-                .font(.body)
-                .foregroundStyle(.secondary)
+                .font(.brand(.body, .regular))
+                .foregroundStyle(Color.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
         }

@@ -1,19 +1,6 @@
 import SwiftUI
 import UIKit
 
-let gold = Color(hue: 0.12, saturation: 0.70, brightness: 0.96)
-let goldShade = Color(hue: 0.10, saturation: 0.80, brightness: 0.76)
-/// App-wide accent (selected tab, etc.): a soft sage green.
-let brand = Color(hue: 0.36, saturation: 0.50, brightness: 0.62)
-
-/// Shared system colors (adapt to light and dark mode).
-extension Color {
-    static let appBackground = Color(uiColor: .systemBackground)
-    static let cardBackground = Color(uiColor: .secondarySystemBackground)
-    static let edgeGray = Color(uiColor: .systemGray4)
-    static let lockedGray = Color(uiColor: .systemGray3)
-}
-
 /// A round, raised button that sinks down when pressed (the "coin" path node).
 struct CoinButtonStyle: ButtonStyle {
     var face: Color
@@ -53,16 +40,18 @@ struct ChunkyButtonStyle: ButtonStyle {
     var face: Color
     var edge: Color
     var foreground: Color = .white
+    /// Smaller text and padding, for buttons inside cards.
+    var compact = false
     private let depth: CGFloat = 5
 
     func makeBody(configuration: Configuration) -> some View {
         let sink = configuration.isPressed ? depth : 0
         configuration.label
-            .font(.headline.weight(.heavy))
+            .font(.brand(compact ? .subheadline : .headline, .heavy))
             .textCase(.uppercase)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 15)
+            .padding(.vertical, compact ? 10 : 15)
             .background(RoundedRectangle(cornerRadius: 16).fill(face))
             .offset(y: sink)
             .background(
@@ -80,7 +69,7 @@ struct NextBubble: View {
 
     var body: some View {
         Text("NEXT")
-            .font(.caption.weight(.heavy))
+            .font(.brand(.caption, .heavy))
             .foregroundStyle(color)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
@@ -101,5 +90,53 @@ struct NextBubble: View {
                     up = true
                 }
             }
+    }
+}
+
+/// Wraps text so its lines come out roughly equal in length (like CSS
+/// `text-wrap: balance`): keeps the same number of lines as a normal wrap,
+/// but uses the narrowest width that still fits, then centers it.
+struct BalancedLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        let (width, height) = balanced(text, maxWidth: proposal.width)
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let text = subviews.first else { return }
+        let (width, _) = balanced(text, maxWidth: bounds.width)
+        text.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top,
+                   proposal: ProposedViewSize(width: width, height: nil))
+    }
+
+    private func balanced(_ text: LayoutSubview, maxWidth: CGFloat?) -> (CGFloat, CGFloat) {
+        let full = text.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+        var low: CGFloat = 0
+        var high = full.width
+        // Binary-search the narrowest width that doesn't add an extra line.
+        for _ in 0..<14 {
+            let mid = (low + high) / 2
+            let height = text.sizeThatFits(ProposedViewSize(width: mid, height: nil)).height
+            if height <= full.height + 0.5 { high = mid } else { low = mid }
+        }
+        return (ceil(high), full.height)
+    }
+}
+
+/// A raised, full-width card that sinks when pressed (used for tappable rows).
+struct RaisedCardButtonStyle: ButtonStyle {
+    private let depth: CGFloat = 5
+
+    func makeBody(configuration: Configuration) -> some View {
+        let sink = configuration.isPressed ? depth : 0
+        configuration.label
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18).fill(Color.cardBackground))
+            .offset(y: sink)
+            .background(RoundedRectangle(cornerRadius: 18).fill(Color.edgeGray).offset(y: depth))
+            .padding(.bottom, depth)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }

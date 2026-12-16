@@ -32,19 +32,18 @@ enum MilestoneCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    private var hue: Double {
+    /// Category colors from the growingivy.xyz milestones page.
+    var color: Color {
         switch self {
-        case .social: 0.99
-        case .language: 0.57
-        case .cognitive: 0.74
-        case .movement: 0.36
+        case .social: Color(hex: 0x6F8CA6)
+        case .language: Color(hex: 0xC08472)
+        case .cognitive: Color(hex: 0x7F9C86)
+        case .movement: Color(hex: 0xC4A467)
         }
     }
 
-    /// Top face of buttons and banners.
-    var color: Color { Color(hue: hue, saturation: 0.50, brightness: 0.84) }
     /// Darker "edge" underneath, for the raised 3D look.
-    var shade: Color { Color(hue: hue, saturation: 0.58, brightness: 0.64) }
+    var shade: Color { color.darker() }
 }
 
 struct Milestone: Identifiable, Codable, Hashable {
