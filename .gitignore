@@ -21,3 +21,6 @@ DerivedData/
 # Misc
 *.moved-aside
 *.hmap
+
+# Python
+__pycache__/
