@@ -47,6 +47,25 @@ extension UIColor {
     }
 }
 
+// MARK: - Meadow background (soft sage, shared by every tab)
+
+extension Color {
+    static let meadowTop = Color(light: 0xE6ECD8, dark: UIColor(hex: 0x1C221B))
+    static let meadowBottom = Color(light: 0xD9E3C8, dark: UIColor(hex: 0x232B21))
+}
+
+extension View {
+    /// The light green meadow behind each tab's main screens. Lists also need
+    /// their own background hidden so the green shows through.
+    func meadowBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(
+                LinearGradient(colors: [.meadowTop, .meadowBottom], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+            )
+    }
+}
+
 /// Reached milestones and completed trophies use the site's teal accent.
 let reached = Color.accent
 let reachedShade = Color.accent.darker(0.72)

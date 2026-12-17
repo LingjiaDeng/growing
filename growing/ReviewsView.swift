@@ -165,7 +165,7 @@ struct ReviewsView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.appBackground)
+            .meadowBackground()
             .navigationTitle("Reviews")
             .navigationDestination(item: $router.reviewsQuery) { ReviewResultsView(query: $0) }
             .fullScreenCover(isPresented: $showScanner, onDismiss: {
@@ -246,7 +246,7 @@ struct ReviewResultsView: View {
             }
             .padding(16)
         }
-        .background(Color.appBackground)
+        .meadowBackground()
         .navigationTitle("Reviews")
         .navigationBarTitleDisplayMode(.inline)
     }

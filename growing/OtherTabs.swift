@@ -62,6 +62,7 @@ struct ProfileView: View {
                         .foregroundStyle(Color.muted)
                 }
             }
+            .meadowBackground()
             .navigationTitle("Profile")
         }
     }
