@@ -121,6 +121,11 @@ actor ProductCatalog {
     private var cache: [String: LiveProduct] = [:]
     private var inFlight: [String: Task<LiveProduct?, Never>] = [:]
 
+    /// Stores data already loaded elsewhere (e.g. a whole collection), so cards don't refetch it.
+    func seed(_ products: [String: LiveProduct]) {
+        cache.merge(products) { _, new in new }
+    }
+
     func live(_ handle: String) async -> LiveProduct? {
         if let hit = cache[handle] { return hit }
         if let task = inFlight[handle] { return await task.value }
@@ -238,7 +243,7 @@ struct MilestoneShopView: View {
             }
             .padding(16)
         }
-        .background(Color.appBackground)
+        .meadowBackground()
         .navigationTitle(edit.title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -316,11 +321,25 @@ enum PriceRange: String, CaseIterable, Identifiable {
     }
 }
 
-/// Every product of one category for a milestone, e.g. all 2-month swaddles,
+/// Every product of one category, e.g. all 2-month swaddles or a store collection,
 /// with sorting and brand / price filters.
 struct CategoryProductsView: View {
-    let milestone: Milestone
-    let group: ProductGroup
+    let title: String
+    let blurb: String?
+    /// The milestone these products were picked for, if any.
+    let milestone: Milestone?
+    let items: [ShopProduct]
+
+    init(title: String, blurb: String? = nil, milestone: Milestone? = nil, products: [ShopProduct]) {
+        self.title = title
+        self.blurb = blurb
+        self.milestone = milestone
+        self.items = products
+    }
+
+    init(milestone: Milestone, group: ProductGroup) {
+        self.init(title: group.title, blurb: group.blurb, milestone: milestone, products: group.products)
+    }
 
     @State private var sort: ProductSort = .featured
     @State private var brands: Set<String> = []
@@ -334,18 +353,18 @@ struct CategoryProductsView: View {
     private func price(_ p: ShopProduct) -> Double { livePrice[p.handle] ?? p.price }
 
     private var allBrands: [(name: String, count: Int)] {
-        Dictionary(grouping: group.products, by: \.vendor)
+        Dictionary(grouping: items, by: \.vendor)
             .map { ($0.key, $0.value.count) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     /// Only price buckets that have at least one product.
     private var priceRanges: [PriceRange] {
-        PriceRange.allCases.filter { r in group.products.contains { r.contains(price($0)) } }
+        PriceRange.allCases.filter { r in items.contains { r.contains(price($0)) } }
     }
 
     private var shown: [ShopProduct] {
-        let filtered = group.products.filter { p in
+        let filtered = items.filter { p in
             (brands.isEmpty || brands.contains(p.vendor))
                 && (prices.isEmpty || prices.contains { $0.contains(price(p)) })
         }
@@ -365,19 +384,21 @@ struct CategoryProductsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(group.title)
+                    Text(title)
                         .font(.brand(.largeTitle, .heavy))
                         .foregroundStyle(Color.ink)
-                    if let blurb = group.blurb, !blurb.isEmpty {
+                    if let blurb, !blurb.isEmpty {
                         Text(blurb)
                             .font(.brand(.body))
                             .foregroundStyle(Color.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Label("For: \(milestone.text)", systemImage: milestone.category.symbol)
-                        .font(.brand(.caption, .semibold))
-                        .foregroundStyle(milestone.category.shade)
-                        .padding(.top, 2)
+                    if let milestone {
+                        Label("For: \(milestone.text)", systemImage: milestone.category.symbol)
+                            .font(.brand(.caption, .semibold))
+                            .foregroundStyle(milestone.category.shade)
+                            .padding(.top, 2)
+                    }
                 }
 
                 filterBar
@@ -410,7 +431,7 @@ struct CategoryProductsView: View {
             }
             .padding(16)
         }
-        .background(Color.appBackground)
+        .meadowBackground()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showBrands) {
             BrandFilterSheet(brands: allBrands, selected: $brands)
@@ -478,7 +499,7 @@ struct CategoryProductsView: View {
 
     private func loadLivePrices() async {
         await withTaskGroup(of: (String, Double?).self) { tasks in
-            for p in group.products {
+            for p in items {
                 tasks.addTask { (p.handle, await ProductCatalog.shared.live(p.handle).map { Double($0.price) / 100 }) }
             }
             for await (handle, dollars) in tasks {
@@ -618,11 +639,10 @@ struct ProductCard: View {
     }
 }
 
-// MARK: - Shop tab: browse products by milestone
+// MARK: - Shop tab: Baby, Kid, Play, Home
 
 struct ShopView: View {
     @Environment(AppRouter.self) private var router
-    @State private var category: MilestoneCategory = .social
 
     var body: some View {
         @Bindable var router = router
@@ -630,51 +650,19 @@ struct ShopView: View {
         NavigationStack(path: $router.shopPath) {
             List {
                 Section {
-                    Picker("Area", selection: $category) {
-                        ForEach(MilestoneCategory.allCases) { Text($0.shortTitle).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-
-                ForEach(MilestoneData.sections(for: category)) { section in
-                    if !section.milestones.isEmpty {
-                        Section("By \(section.title.lowercased())") {
-                            ForEach(section.milestones) { milestone in
-                                NavigationLink(value: ShopRoute(milestone: milestone, edit: .play)) {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: category.symbol)
-                                            .font(.system(size: 15, weight: .bold))
-                                            .foregroundStyle(.white)
-                                            .frame(width: 32, height: 32)
-                                            .background(RoundedRectangle(cornerRadius: 9).fill(category.color))
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(milestone.text)
-                                                .font(.brand(.subheadline, .semibold))
-                                                .lineLimit(2)
-                                            Text(ideaCount(for: milestone))
-                                                .font(.brand(.caption))
-                                                .foregroundStyle(Color.muted)
-                                        }
-                                    }
-                                    .padding(.vertical, 2)
-                                }
-                            }
-                        }
-                    }
+                    ShopDepartmentTiles()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
             }
+            .meadowBackground()
             .navigationTitle("Shop")
             .navigationDestination(for: ShopRoute.self) { MilestoneShopView(milestone: $0.milestone, edit: $0.edit) }
             .navigationDestination(for: ShopCategoryRoute.self) { CategoryProductsView(milestone: $0.milestone, group: $0.group) }
+            .navigationDestination(for: ShopDepartment.self) { ShopDepartmentView(department: $0) }
+            .navigationDestination(for: ShopSection.self) { ShopSectionView(section: $0) }
+            .navigationDestination(for: ShopLink.self) { StoreCollectionView(link: $0) }
         }
-    }
-
-    private func ideaCount(for milestone: Milestone) -> String {
-        let play = ShopData.products(for: milestone, .play).count
-        let outfit = ShopData.products(for: milestone, .outfit).count
-        return play == 0 ? "\(outfit) to wear" : "\(play) to play · \(outfit) to wear"
     }
 }
 
