@@ -8,6 +8,8 @@ struct ShopLink: Hashable, Identifiable {
     let title: String
     /// Store path, e.g. "/collections/one-piece" or "/pages/little-library".
     let path: String
+    /// One line shown under the title on the products page.
+    var blurb: String? = nil
 
     var id: String { title + path }
 
@@ -45,6 +47,16 @@ private func links(_ items: KeyValuePairs<String, String>) -> [ShopLink] {
 }
 
 enum ShopMenu {
+    /// Hand-picked store collections, each shown as a row of products in the Shop tab.
+    static let shelves: [ShopLink] = [
+        ShopLink(title: "A Little Christmas Magic", path: "/collections/a-little-christmas-magic",
+                 blurb: "Toys, cozy winter favorites, festive outfits and tiny treasures worth wrapping."),
+        ShopLink(title: "Sleep & Bedtime", path: "/collections/sleep-and-bedtime",
+                 blurb: "Pajamas, sleepwear, sleep sacks and bedtime stories."),
+        ShopLink(title: "French Week · Selected Clothing", path: "/collections/french-week-selected-clothing",
+                 blurb: "Selected clothing from our French-brand edit. Savings are shown on product pages."),
+    ]
+
     static let departments: [ShopDepartment] = [
         ShopDepartment(title: "Baby", symbol: "stroller.fill", sections: [
             ShopSection(title: "Shop by Age", links: links([
@@ -297,7 +309,7 @@ struct StoreCollectionView: View {
     var body: some View {
         Group {
             if let products {
-                CategoryProductsView(title: link.title, products: products)
+                CategoryProductsView(title: link.title, blurb: link.blurb, products: products)
             } else if failed {
                 VStack(spacing: 12) {
                     Text("Couldn't load these products.")
@@ -356,6 +368,133 @@ struct ShopDepartmentTiles: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+}
+
+// MARK: - Upcoming Wear & Play
+
+/// Products for the next age level, so parents can get ready ahead of time.
+/// The child's stage is the Journey level they're working on (first unreached
+/// milestone); "upcoming" is the level after it. Placeholder: a random sample of
+/// that level's Play and Wear picks, until there's a hand-picked list.
+struct UpcomingPicks: View {
+    @Environment(ProgressStore.self) private var store
+    @State private var picks: [ShopProduct] = []
+
+    private static let count = 8
+
+    /// The level after the one the child is on (the last level once they reach it).
+    private var upcoming: JourneyLevel? {
+        let levels = JourneyLevel.all
+        guard let current = levels.firstIndex(where: { $0.milestones.contains { !store.isAchieved($0) } })
+        else { return levels.last }
+        return levels[min(current + 1, levels.count - 1)]
+    }
+
+    var body: some View {
+        if let level = upcoming {
+            VStack(alignment: .leading, spacing: 10) {
+                ShelfHeader(title: "Upcoming Wear & Play",
+                            subtitle: "Getting ready for \(level.rangeLabel.lowercased())")
+                ProductShelf(products: picks)
+            }
+            .task(id: level.toMonths) { picks = Self.sample(for: level) }
+        }
+    }
+
+    /// Half Play, half Wear (topped up from whichever has more), no repeats.
+    private static func sample(for level: JourneyLevel) -> [ShopProduct] {
+        var play: [ShopProduct] = [], wear: [ShopProduct] = []
+        for milestone in level.milestones {
+            play += ShopData.products(for: milestone, .play)
+            wear += ShopData.products(for: milestone, .outfit)
+        }
+        func unique(_ list: [ShopProduct]) -> [ShopProduct] {
+            var seen = Set<String>()
+            return list.shuffled().filter { seen.insert($0.handle).inserted }
+        }
+        play = unique(play)
+        wear = unique(wear.filter { w in !play.contains { $0.handle == w.handle } })
+        let half = count / 2
+        var out = Array(play.prefix(half)) + Array(wear.prefix(half))
+        out += (play.dropFirst(half) + wear.dropFirst(half)).prefix(count - out.count)
+        return out.shuffled()
+    }
+}
+
+// MARK: - Product shelves
+
+/// A section title with an optional subtitle and "View all" link.
+struct ShelfHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    var viewAll: ShopLink? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.brand(.title3, .heavy))
+                    .foregroundStyle(Color.ink)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.brand(.subheadline))
+                        .foregroundStyle(Color.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 12)
+            if let viewAll {
+                NavigationLink(value: viewAll) {
+                    Text("View all")
+                        .font(.brand(.subheadline, .bold))
+                        .foregroundStyle(Color.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// A row of product cards that scrolls sideways.
+struct ProductShelf: View {
+    let products: [ShopProduct]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(products) { ProductCard(product: $0).frame(width: 170) }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.horizontal, -16)
+    }
+}
+
+/// One store collection as a shelf: its first 10 in-stock products, then "View all".
+struct CollectionShelf: View {
+    let link: ShopLink
+    @State private var picks: [ShopProduct] = []
+
+    private static let count = 10
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ShelfHeader(title: link.title, subtitle: link.blurb, viewAll: link)
+            ProductShelf(products: picks)
+        }
+        .task {
+            // Loads the whole list now (cached), so "View all" opens instantly.
+            guard picks.isEmpty, let handle = link.collection,
+                  let all = await StoreCollection.products(handle) else { return }
+            var inStock: [ShopProduct] = []
+            for product in all where inStock.count < Self.count {
+                if await ProductCatalog.shared.live(product.handle)?.available == true {
+                    inStock.append(product)
+                }
+            }
+            picks = inStock
         }
     }
 }

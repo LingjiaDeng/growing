@@ -654,6 +654,20 @@ struct ShopView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
+
+                Section {
+                    UpcomingPicks()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
+
+                ForEach(ShopMenu.shelves) { link in
+                    Section {
+                        CollectionShelf(link: link)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
             }
             .meadowBackground()
             .navigationTitle("Shop")
